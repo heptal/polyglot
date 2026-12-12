@@ -1,0 +1,16 @@
+{
+  "name": "polyglot-chat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Multi-model, multi-modal chat UI over Workers AI, with model-driven input affordances and R2 JSONL history.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail",
+    "refresh-models": "node scripts/refresh-models.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

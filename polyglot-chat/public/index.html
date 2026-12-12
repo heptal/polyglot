@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Polyglot — Workers AI</title>
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <button id="new-chat" class="btn-new">+ New chat</button>
+        </div>
+        <nav id="conv-list" class="conv-list" aria-label="Conversations"></nav>
+        <div class="sidebar-foot">
+          <div class="meter" id="meter" title="Neurons used today by this app">
+            <div class="meter-top">
+              <span class="meter-label">Neurons today</span>
+              <span class="meter-value" id="meter-value">— / 10,000</span>
+            </div>
+            <div class="meter-track"><div class="meter-fill" id="meter-fill"></div></div>
+            <div class="meter-sub" id="meter-sub">resets 00:00 UTC</div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="model-picker">
+            <label for="model-select" class="sr-only">Model</label>
+            <select id="model-select"></select>
+            <span class="badge" id="model-badge"></span>
+          </div>
+          <p class="model-note" id="model-note"></p>
+        </header>
+
+        <section id="messages" class="messages" aria-live="polite"></section>
+
+        <section class="composer-wrap">
+          <div id="completions" class="completions" hidden></div>
+
+          <div id="attach-tray" class="attach-tray" hidden></div>
+          <div id="caution" class="caution" hidden></div>
+
+          <div id="decision-panel" class="decision-panel" hidden>
+            <div class="decision-head">
+              <span>Decision questions</span>
+              <button id="add-question" class="btn-mini">+ question</button>
+            </div>
+            <div id="question-list" class="question-list"></div>
+          </div>
+
+          <div class="composer">
+            <button id="plus" class="btn-plus" aria-haspopup="menu" aria-expanded="false">+</button>
+
+            <div class="composer-body">
+              <textarea
+                id="input"
+                rows="1"
+                placeholder="Message the model…  /  for commands,  @  for context"
+              ></textarea>
+              <div class="composer-hints">
+                <span class="hint"><kbd>/</kbd> commands</span>
+                <span class="hint"><kbd>@</kbd> context</span>
+                <span class="hint" id="input-mode-hint"></span>
+              </div>
+            </div>
+
+            <button id="mic" class="btn-icon" title="Record audio" hidden>●</button>
+            <button id="send" class="btn-send" title="Send">↑</button>
+          </div>
+
+          <div id="plus-menu" class="plus-menu" hidden role="menu">
+            <div class="menu-group">
+              <div class="menu-heading">Upload files</div>
+              <button class="menu-item" data-act="image">
+                <span class="mi-icon">▣</span><span class="mi-body"><b>Image</b><small>PNG, JPEG, WebP</small></span>
+              </button>
+              <button class="menu-item" data-act="audio">
+                <span class="mi-icon">◍</span><span class="mi-body"><b>Audio</b><small>WAV, MP3, WebM</small></span>
+              </button>
+            </div>
+            <div class="menu-group">
+              <div class="menu-heading">Composer</div>
+              <button class="menu-item" data-act="reset">
+                <span class="mi-icon">⟲</span><span class="mi-body"><b>Reset input</b><small>Clear text and attachments</small></span>
+              </button>
+              <button class="menu-item" data-act="decision">
+                <span class="mi-icon">◈</span><span class="mi-body"><b>Decision mode</b><small>Switch to a Clef model</small></span>
+              </button>
+            </div>
+            <div class="menu-group">
+              <div class="menu-heading">Libraries</div>
+              <button class="menu-item" data-act="history">
+                <span class="mi-icon">≡</span><span class="mi-body"><b>Conversation history</b><small>Stored as JSONL in R2</small></span>
+              </button>
+              <button class="menu-item" data-act="usage">
+                <span class="mi-icon">◔</span><span class="mi-body"><b>Neuron usage</b><small>Today's breakdown by model</small></span>
+              </button>
+            </div>
+            <div class="menu-group">
+              <div class="menu-heading">Tools</div>
+              <button class="menu-item" data-act="export">
+                <span class="mi-icon">⤓</span><span class="mi-body"><b>Export conversation</b><small>Download as JSONL</small></span>
+              </button>
+            </div>
+            <button class="menu-item menu-close" data-act="close">
+              <span class="mi-icon">✕</span><span class="mi-body"><b>Close menu</b></span>
+              <kbd>esc</kbd>
+            </button>
+          </div>
+
+          <input id="file-image" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
+          <input id="file-audio" type="file" accept="audio/*" hidden />
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
