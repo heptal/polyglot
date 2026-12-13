@@ -1,41 +1,37 @@
-# Handoff
+# Polyglot Chat
 
-Backend complete. Frontend needs glue in `public/app.js` at the `/* __NEXT__ */` marker.
+Run these commands in the directory containing wrangler.jsonc.
 
-## Remaining functions (in order)
+## Local testing
 
-1. `consumeStream(res, textEl)` — read `res.body`, split on `String.fromCharCode(10)`, parse `data: {...}`, append `j.response`
-2. `resetInput()` — clear textarea + `state.attachments`, re-render
-3. `refreshUsage()` — `GET /api/usage`, set meter width/text, add `.warn` above 80%
-4. `showUsage()` — render `byModel` breakdown as a message
-5. `saveConversation()` — `PUT /api/conversations/{id}` with `state.messages`
-6. `newChat()` — reset messages, new id, clear DOM
-7. `loadConversation(id)` — `GET`, replay through `renderMessage`
-8. `renderConvList()` — `GET /api/conversations`, build `.conv` buttons
-9. `exportConversation()` — blob download of JSONL
-10. `setSystem()` / `showHelp()`
-11. Plus-menu wiring — `data-act` to handler map, outside-click close, `esc`
-12. Mic — `MediaRecorder` to blob, then `addFiles([file], "audio")`
-13. `init()` — `GET /api/models`, restore `localStorage` model, wire `input`/`keydown`/`send`/`mic`/`plus`, `refreshUsage()`, `renderConvList()`
-
-## keydown handler
-
-- `ArrowDown` / `ArrowUp` move `state.comp.sel`, re-render
-- `Enter` / `Tab` call `acceptCompletion(state.comp.sel)` when open
-- `Escape` closes completions, then plus menu
-- `Enter` without shift sends when completions are closed
-
-## Known gaps
-
-- `buildApiMessages` skips non-text messages: only the current turn's images are sent, no multi-turn image context.
-- R2 history is read-modify-write on the whole JSONL. Fine for one user, not for concurrent writers.
-- `clef-omni` is marked audio-incapable: the documented System One field is `images` only.
-- Neuron meter is app-attributed (billing API returns 403). Exact for non-streamed calls, estimated (~4 chars/token) for streamed.
-
-## Deploy
-
+```sh
+npm ci
+npm test
+npx wrangler dev
 ```
-npm install
+
+Wrangler serves the app and local R2 storage. The AI binding uses your actual Cloudflare account. Live requests can consume quota. The automated tests use fixtures.
+
+The model picker reads AI.models() with a five-minute cache. If discovery fails, it falls back to the bundled 53-model catalog. New models use task metadata until a specialized adapter is added. Check src/models.js for capabilities and src/inference.js for request formats.
+
+## First deployment
+
+This is a single shared workspace. All visitors can use inference and read or delete every conversation unless you restrict access. Protect the entire Worker, including any workers.dev URL, with CHAT_PASSWORD or Cloudflare Access.
+
+```sh
+# Skip creation if you already have this bucket.
 npx wrangler r2 bucket create chat-history
+npx wrangler secret put CHAT_PASSWORD
 npx wrangler deploy
 ```
+
+Sign in as **polyglot** using the secret you chose. Use a .dev.vars file for local secrets. To use another bucket, change bucket_name in wrangler.jsonc. Keep the HISTORY binding name.
+
+## Behavior
+
+- Type @ to find a model and / for commands. Use + for files, usage, and JSONL export. On phones, open the history drawer at top left.
+- Unsupported attachments stay in the composer when you switch models or submit the compatible parts. Audio-only models also keep draft text. Changing conversations resets the draft.
+- Chat and vision models receive prior text turns. Vision includes prior user images on their original turns. Specialized tasks receive the current input and task settings.
+- R2 stores one JSONL object per conversation with inline media. Each save rewrites that object using a conditional write. If a save conflicts or fails, export before leaving. Large media threads can exceed Worker memory or request limits.
+- The daily meter is an app estimate. It uses reported neurons when available, then bundled rates where possible. It excludes other apps and may undercount concurrent calls or models with missing pricing.
+- Microphone recording needs a secure browser context and permission. Deepgram Flux receives recorded clips over a WebSocket. It does not show interim captions.

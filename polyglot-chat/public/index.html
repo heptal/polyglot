@@ -2,21 +2,23 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <title>Polyglot — Workers AI</title>
     <link rel="stylesheet" href="/app.css" />
   </head>
   <body>
     <div class="shell">
-      <aside class="sidebar">
+      <button class="scrim" id="scrim" aria-label="Close history" hidden></button>
+      <aside class="sidebar" id="sidebar">
+        <div class="brand"><span class="mark" aria-hidden="true">◈</span> Polyglot<button class="mobile" id="close" aria-label="Close history">×</button></div>
         <div class="sidebar-head">
           <button id="new-chat" class="btn-new">+ New chat</button>
         </div>
-        <nav id="conv-list" class="conv-list" aria-label="Conversations"></nav>
+        <div class="section-title">Conversations</div><nav id="conv-list" class="conv-list" aria-label="Conversations"></nav>
         <div class="sidebar-foot">
           <div class="meter" id="meter" title="Neurons used today by this app">
             <div class="meter-top">
-              <span class="meter-label">Neurons today</span>
+              <span class="meter-label">Est. neurons</span>
               <span class="meter-value" id="meter-value">— / 10,000</span>
             </div>
             <div class="meter-track"><div class="meter-fill" id="meter-fill"></div></div>
@@ -27,21 +29,34 @@
 
       <main class="main">
         <header class="topbar">
+          <button class="mobile" id="history" aria-controls="sidebar" aria-label="Show history">☰</button>
           <div class="model-picker">
             <label for="model-select" class="sr-only">Model</label>
             <select id="model-select"></select>
             <span class="badge" id="model-badge"></span>
           </div>
           <p class="model-note" id="model-note"></p>
+        <button id="system" class="btn-mini" title="System prompt">System</button>
         </header>
+        <div id="welcome">
+          <span class="mark" aria-hidden="true">◈</span>
+          <h1 id="welcome-title">What’s on your mind?</h1>
+          <p id="welcome-tip"></p>
+          <div id="starters"></div>
+        </div>
 
         <section id="messages" class="messages" aria-live="polite"></section>
 
         <section class="composer-wrap">
           <div id="completions" class="completions" hidden></div>
 
+          <div id="options" hidden>
+            <div id="languages" hidden><label>From <input id="source" value="english"></label><label>To <input id="target" value="spanish"></label></div>
+            <label id="rank" hidden>Documents to rank, one per line<textarea rows="3" id="docs"></textarea></label>
+            <label id="extract" hidden>Extraction fields (JSON)<textarea rows="3" id="fields" spellcheck="false">{"total":{"type":"number"},"date":{"type":"date"}}</textarea></label>
+          </div>
           <div id="attach-tray" class="attach-tray" hidden></div>
-          <div id="caution" class="caution" hidden></div>
+          <div id="caution" role="status" class="caution" hidden></div>
 
           <div id="decision-panel" class="decision-panel" hidden>
             <div class="decision-head">
@@ -52,23 +67,23 @@
           </div>
 
           <div class="composer">
-            <button id="plus" class="btn-plus" aria-haspopup="menu" aria-expanded="false">+</button>
+            <button id="plus" aria-label="More options" class="btn-plus" aria-haspopup="menu" aria-expanded="false">+</button>
 
             <div class="composer-body">
               <textarea
                 id="input"
-                rows="1"
+                aria-label="Message" rows="1"
                 placeholder="Message the model…  /  for commands,  @  for context"
               ></textarea>
               <div class="composer-hints">
                 <span class="hint"><kbd>/</kbd> commands</span>
-                <span class="hint"><kbd>@</kbd> context</span>
+                <span class="hint"><kbd>@</kbd> models</span>
                 <span class="hint" id="input-mode-hint"></span>
               </div>
             </div>
 
-            <button id="mic" class="btn-icon" title="Record audio" hidden>●</button>
-            <button id="send" class="btn-send" title="Send">↑</button>
+            <button id="mic" class="btn-icon" title="Record audio" aria-label="Record audio" hidden>●</button>
+            <button id="send" class="btn-send" title="Send" aria-label="Send">↑</button>
           </div>
 
           <div id="plus-menu" class="plus-menu" hidden role="menu">
@@ -80,6 +95,8 @@
               <button class="menu-item" data-act="audio">
                 <span class="mi-icon">◍</span><span class="mi-body"><b>Audio</b><small>WAV, MP3, WebM</small></span>
               </button>
+              <button class="menu-item" data-act="video"><span class="mi-icon">▷</span>Video</button>
+              <button class="menu-item" data-act="document"><span class="mi-icon">▤</span>PDF</button>
             </div>
             <div class="menu-group">
               <div class="menu-heading">Composer</div>
@@ -111,6 +128,8 @@
             </button>
           </div>
 
+          <input id="file-video" type="file" accept="video/*" multiple hidden />
+          <input id="file-document" type="file" accept="application/pdf" multiple hidden />
           <input id="file-image" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
           <input id="file-audio" type="file" accept="audio/*" hidden />
         </section>

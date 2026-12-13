@@ -1,14 +1,9 @@
-// Workers AI capability registry.
-//
-// Source of truth: GET /accounts/{account_id}/ai/models/search
-// Snapshot taken 2026-12-12 (53 models on this account).
-// Regenerate with: node scripts/refresh-models.mjs
-//
-// `input` drives the composer: any modality a model does not accept gets its
-// attachment control disabled (never deleted) with an inline reason.
-// `family` drives which composer panel is shown.
-
+// Fallback catalog for offline development and temporary discovery failures.
 export const FAMILY_LABELS = {
+  identify: "Image classification",
+  extract: "Extraction / estimation",
+  rerank: "Reranking",
+  custom: "Custom input",
   chat: "Chat / text generation",
   decision: "Decision (System One)",
   vision: "Vision chat",
@@ -63,9 +58,9 @@ export const MODELS = [
   {
     id: "@cf/qwen/qwen3.8-27b",
     label: "Qwen 3.8 27B",
-    family: "chat",
+    family: "vision",
     task: "Text Generation",
-    input: { text: true, image: false, audio: false },
+    input: { text: true, image: true, audio: false },
     output: "text",
     context: 262144,
     tools: true,
@@ -75,9 +70,9 @@ export const MODELS = [
   {
     id: "@cf/google/gemma-4-26b-a4b-it",
     label: "Gemma 4 26B",
-    family: "chat",
+    family: "vision",
     task: "Text Generation",
-    input: { text: true, image: false, audio: false },
+    input: { text: true, image: true, audio: false },
     output: "text",
     context: 256000,
     tools: true,
@@ -197,10 +192,11 @@ export const MODELS = [
   {
     id: "@cf/cloudflare/clairic",
     label: "Clairic",
-    family: "vision",
+    family: "extract",
     task: "Text Generation",
-    input: { text: true, image: true, audio: false },
-    output: "text",
+    input: { text: true, image: true, audio: false, document: true },
+    limits: { image: 32, document: 32 },
+    output: "json",
     context: 65536,
     tools: false,
     reasoning: false,
@@ -209,10 +205,11 @@ export const MODELS = [
   {
     id: "@cf/cloudflare/clairic-flash",
     label: "Clairic Flash",
-    family: "vision",
+    family: "extract",
     task: "Text Generation",
-    input: { text: true, image: true, audio: false },
-    output: "text",
+    input: { text: true, image: true, audio: false, document: true },
+    limits: { image: 32, document: 32 },
+    output: "json",
     context: 65536,
     tools: false,
     reasoning: false,
@@ -226,6 +223,7 @@ export const MODELS = [
     family: "decision",
     task: "Text Generation",
     input: { text: true, image: true, audio: false },
+    limits: { image: 32 },
     output: "json",
     context: 65536,
     tools: false,
@@ -238,6 +236,7 @@ export const MODELS = [
     family: "decision",
     task: "Text Generation",
     input: { text: true, image: true, audio: false },
+    limits: { image: 4 },
     output: "json",
     context: 65536,
     tools: false,
@@ -250,6 +249,7 @@ export const MODELS = [
     family: "decision",
     task: "Text Generation",
     input: { text: true, image: true, audio: false },
+    limits: { image: 4 },
     output: "json",
     context: 24576,
     tools: false,
@@ -261,12 +261,13 @@ export const MODELS = [
     label: "Clef Omni",
     family: "decision",
     task: "Text Generation",
-    input: { text: true, image: true, audio: false },
+    input: { text: true, image: true, audio: true, video: true },
+    limits: { image: 4, audio: 4, video: 2 },
     output: "json",
     context: 64000,
     tools: false,
     reasoning: false,
-    note: "Model card lists audio input, but the documented System One request field is `images` only — audio is not wired here.",
+    note: "Decide across text, images, audio and video.",
   },
 
   // ------------------------------------------------------------------- ASR
@@ -375,7 +376,8 @@ export const MODELS = [
     label: "FLUX.2 klein 4B",
     family: "image",
     task: "Text-to-Image",
-    input: { text: true, image: false, audio: false },
+    input: { text: true, image: true, audio: false },
+    limits: { image: 4 },
     output: "image",
     context: null,
     tools: false,
@@ -387,7 +389,8 @@ export const MODELS = [
     label: "FLUX.2 dev",
     family: "image",
     task: "Text-to-Image",
-    input: { text: true, image: false, audio: false },
+    input: { text: true, image: true, audio: false },
+    limits: { image: 4 },
     output: "image",
     context: null,
     tools: false,
@@ -426,6 +429,7 @@ export const MODELS = [
     family: "vqa",
     task: "Image-to-Text",
     input: { text: true, image: true, audio: false },
+    limits: { image: 1 },
     output: "text",
     context: null,
     tools: false,
@@ -487,12 +491,12 @@ export const MODELS = [
     label: "EmbeddingGemma 2",
     family: "embed",
     task: "Multimodal Embeddings",
-    input: { text: true, image: false, audio: false },
+    input: { text: true, image: true, audio: true, video: true },
     output: "vector",
     context: null,
     tools: false,
     reasoning: false,
-    note: "Multimodal embedding model; text path wired here.",
+    note: "Combine text, images, video and audio into one embedding.",
   },
 
   // ---------------------------------------------------------- classification
@@ -511,7 +515,7 @@ export const MODELS = [
   {
     id: "@cf/baai/bge-reranker-base",
     label: "BGE Reranker Base",
-    family: "classify",
+    family: "rerank",
     task: "Text Classification",
     input: { text: true, image: false, audio: false },
     output: "json",
@@ -560,16 +564,180 @@ export const MODELS = [
     reasoning: false,
     note: "Detects whether a speaker has finished their turn.",
   },
+  {
+    id: "@cf/thinkingmachines/inkling-2-small",
+    label: "Inkling 2 Small",
+    task: "Text Generation",
+    family: "vision",
+    input: { text: true, audio: false, image: true },
+    output: "text",
+    note: "Inkling 2 Small is a multimodal Mixture-of-Experts model from Thinking Machines Lab with 594B total and 18B active parameters and up to 1M tokens of context. It accepts text and image inputs and generates text, with built-in reasoning and tool calling.",
+  },
+  {
+    id: "@cf/black-forest-labs/flux-2-klein-9b",
+    label: "FLUX.2 klein 9B",
+    task: "Text-to-Image",
+    family: "image",
+    input: { text: true, audio: false, image: true },
+    output: "image",
+    note: "FLUX.2 [klein] 9B is a 9 billion parameter model that can generate images from text descriptions and supports multi-reference editing capabilities.",
+    limits: { image: 4 },
+  },
+  {
+    id: "@cf/mistral/mistral-7b-instruct-v0.2-lora",
+    label: "Mistral 7B Instruct LoRA",
+    task: "Text Generation",
+    family: "chat",
+    input: { text: true, audio: false, image: false },
+    output: "text",
+    note: "The Mistral-7B-Instruct-v0.2 Large Language Model (LLM) is an instruct fine-tuned version of the Mistral-7B-v0.2.",
+  },
+  {
+    id: "@cf/zai-org/glm-5.3",
+    label: "GLM 5.3",
+    task: "Text Generation",
+    family: "chat",
+    input: { text: true, audio: false, image: false },
+    output: "text",
+    note: "GLM-5.3 is Z.ai's flagship agentic coding model, pairing a 1M-token context window with reasoning, function calling, and structured outputs to power multi-step, tool-driven development workflows.",
+  },
+  {
+    id: "@cf/pfnet/plamo-embedding-1b",
+    label: "PLaMo Embedding 1B",
+    task: "Text Embeddings",
+    family: "embed",
+    input: { text: true, audio: false, image: false },
+    output: "vector",
+    note: "PLaMo-Embedding-1B is a Japanese text embedding model developed by Preferred Networks, Inc.\n\nIt can convert Japanese text input into numerical vectors and can be used for a wide range of applications, including information retrieval, text classification, and clustering.",
+  },
+  {
+    id: "@cf/microsoft/resnet-50",
+    label: "ResNet 50",
+    task: "Image Classification",
+    family: "identify",
+    input: { image: true, text: false, audio: false },
+    output: "json",
+    note: "50 layers deep image classification CNN trained on more than 1M images from ImageNet",
+    limits: { image: 1 },
+  },
+  {
+    id: "@cf/baai/bge-small-en-v1.5",
+    label: "BGE Small EN",
+    task: "Text Embeddings",
+    family: "embed",
+    input: { text: true, audio: false, image: false },
+    output: "vector",
+    note: "BAAI general embedding (Small) model that transforms any given text into a 384-dimensional vector",
+  },
+  {
+    id: "@cf/aisingapore/gemma-sea-lion-v4-27b-it",
+    label: "Gemma SEA-LION 27B",
+    task: "Text Generation",
+    family: "chat",
+    input: { text: true, audio: false, image: false },
+    output: "text",
+    note: "SEA-LION stands for Southeast Asian Languages In One Network, which is a collection of Large Language Models (LLMs) which have been pretrained and instruct-tuned for the Southeast Asia (SEA) region.",
+  },
+  {
+    id: "@cf/daily-co/phonellm-mini-alpha-2",
+    label: "PhoneLLM Mini Alpha 2",
+    task: "Text Generation",
+    family: "chat",
+    input: { text: true, audio: false, image: false },
+    output: "text",
+    note: "PhoneLLM is an open model tuned for voice agents. The model is based on Nemotron Nano 30B base capabilities and excels at typical voice agent tasks with thinking disabled.",
+  },
+  {
+    id: "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+    label: "DeepSeek V4.1 Flash",
+    task: "Text Generation",
+    family: "vision",
+    input: { text: true, audio: false, image: true },
+    output: "text",
+    note: "We introduce DeepSeek-V4.1-Flash, a multimodal Mixture-of-Experts (MoE) model with 552B backbone parameters and support for contexts of up to one million tokens. The model natively processes images and text, and generates text autoregressively.",
+  },
 ];
 
 export function getModel(id) {
   return MODELS.find((m) => m.id === id) || null;
 }
 
-export function modelsByFamily() {
-  const out = {};
-  for (const m of MODELS) {
-    (out[m.family] ||= []).push(m);
+const tasks = {
+  "Text Generation": "chat",
+  "Text Embeddings": "embed",
+  "Text Classification": "classify",
+  Translation: "translate",
+  "Text-to-Image": "image",
+  "Automatic Speech Recognition": "asr",
+  "Text-to-Speech": "tts",
+  "Voice Activity Detection": "vad",
+};
+
+export function describeModel(row) {
+  const id = row.name;
+  const known = getModel(id);
+  if (known) return known;
+  const task = row.task?.name;
+  const label = id.split("/").pop();
+  let family = tasks[task] || "custom";
+  if (/^(clef|jev)(-|$)/i.test(label)) family = "decision";
+  if (
+    family === "chat" &&
+    (row.tags?.includes("vision") ||
+      row.properties?.some(
+        (p) => p.property_id === "vision" && String(p.value) === "true",
+      ))
+  )
+    family = "vision";
+  const audio = ["asr", "vad"].includes(family);
+  const input = {
+    text: !audio,
+    audio,
+    image: ["vision", "decision"].includes(family),
+  };
+  const output =
+    {
+      embed: "vector",
+      image: "image",
+      tts: "audio",
+      classify: "json",
+      custom: "json",
+      decision: "json",
+      vad: "json",
+    }[family] || "text";
+  return {
+    id,
+    label,
+    task,
+    family,
+    input,
+    output,
+    note: row.description || task,
+  };
+}
+
+let cached;
+export async function catalog(ai) {
+  if (cached?.ai === ai && cached.until > Date.now()) return cached.result;
+  try {
+    const found = new Map();
+    for (let page = 1; page <= 50; page++) {
+      const rows = await ai.models({ page, per_page: 100 });
+      const before = found.size;
+      for (const row of rows)
+        if (row.name?.startsWith("@")) found.set(row.name, describeModel(row));
+      if (!rows.length || found.size === before) break;
+    }
+    if (!found.size) throw new Error("Empty model catalog");
+    const models = [
+      ...MODELS.filter((m) => found.has(m.id)),
+      ...[...found.values()].filter((m) => !getModel(m.id)),
+    ];
+    const result = { models, source: "account" };
+    cached = { ai, result, until: Date.now() + 300000 };
+    return result;
+  } catch (error) {
+    console.warn("Model discovery unavailable", error.message);
+    return { models: MODELS, source: "fallback" };
   }
-  return out;
 }
